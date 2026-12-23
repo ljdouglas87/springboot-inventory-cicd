@@ -23,7 +23,7 @@ public class InventoryController {
     public Map<String, String> version() {
         return Map.of(
             "application", "springboot-inventory",
-            "version", "1.0.0",
+            "version", "1.0.1",
             "owner", "Lorenzo Douglas"
         );
     }

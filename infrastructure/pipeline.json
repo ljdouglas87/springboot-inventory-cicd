@@ -1,0 +1,79 @@
+{
+  "pipeline": {
+    "name": "springboot-inventory-pipeline",
+    "roleArn": "arn:aws:iam::054492155220:role/springboot-codepipeline-role",
+    "pipelineType": "V2",
+    "executionMode": "QUEUED",
+    "artifactStore": {
+      "type": "S3",
+      "location": "springboot-artifacts-054492155220-us-east-1"
+    },
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "GitHubSource",
+            "actionTypeId": {
+              "category": "Source",
+              "owner": "AWS",
+              "provider": "CodeStarSourceConnection",
+              "version": "1"
+            },
+            "configuration": {
+              "ConnectionArn": "arn:aws:codeconnections:us-east-1:054492155220:connection/5b49ee8d-ba90-48ce-951a-4542b1de864a",
+              "FullRepositoryId": "ljdouglas87/springboot-inventory-cicd",
+              "BranchName": "main",
+              "DetectChanges": "true",
+              "OutputArtifactFormat": "CODE_ZIP"
+            },
+            "outputArtifacts": [{"name": "SourceOutput"}],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Build",
+        "actions": [
+          {
+            "name": "BuildAndPush",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "springboot-inventory-build"
+            },
+            "inputArtifacts": [{"name": "SourceOutput"}],
+            "outputArtifacts": [{"name": "BuildOutput"}],
+            "runOrder": 1
+          }
+        ]
+      },
+      {
+        "name": "Deploy",
+        "actions": [
+          {
+            "name": "DeployToFargate",
+            "actionTypeId": {
+              "category": "Deploy",
+              "owner": "AWS",
+              "provider": "ECS",
+              "version": "1"
+            },
+            "configuration": {
+              "ClusterName": "springboot-inventory-cluster",
+              "ServiceName": "springboot-inventory-service",
+              "FileName": "imagedefinitions.json",
+              "DeploymentTimeout": "15"
+            },
+            "inputArtifacts": [{"name": "BuildOutput"}],
+            "runOrder": 1
+          }
+        ]
+      }
+    ]
+  }
+}
