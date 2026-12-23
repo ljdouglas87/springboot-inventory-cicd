@@ -1,0 +1,34 @@
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    REPOSITORY_URI: "054492155220.dkr.ecr.us-east-1.amazonaws.com/springboot-inventory"
+
+phases:
+  pre_build:
+    commands:
+      - |
+        set -euo pipefail
+        IMAGE_TAG=$(printf '%.12s' "${CODEBUILD_RESOLVED_SOURCE_VERSION:?Missing source revision}")
+        export IMAGE_TAG
+        aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
+          docker login --username AWS --password-stdin "${REPOSITORY_URI%%/*}"
+
+  build:
+    commands:
+      - docker build --progress=plain -t "$REPOSITORY_URI:$IMAGE_TAG" .
+
+  post_build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$CODEBUILD_BUILD_SUCCEEDING" = "1"
+        docker push "$REPOSITORY_URI:$IMAGE_TAG"
+        printf '[{"name":"inventory","imageUri":"%s"}]\n' \
+          "$REPOSITORY_URI:$IMAGE_TAG" > imagedefinitions.json
+        cat imagedefinitions.json
+
+artifacts:
+  files:
+    - imagedefinitions.json
